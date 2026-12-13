@@ -15,3 +15,7 @@ Build a private browser-local reconciliation studio for Indian finance teams, fo
 Static React, strict TypeScript and Vite. Use local assets and no server-side computation, tracking, or persistence of financial data. The production site works after disconnecting, and the standalone HTML starts offline. Respect reduced motion and keyboard navigation. Do not introduce artificial computation delays for animation.
 
 Keep integer-paise math, one-time bank credit consumption, review-only fuzzy and estimated links, and documented GST amounts only. Preserve source evidence. Test the production entry, portable file, invalid data and interrupted work as well as normal runs. See the field guide and build record for scope and verification.
+
+## Device layouts and input
+
+The complete flow must support touch, mouse and keyboard, from 320px portrait and short landscape viewports to 2560px desktop displays. Fit the launch action in the initial view at the tested sizes. Allow the ledger to become cards, wrap source identifiers and protect large currency values. Keep the evidence panel scrollable with its actions reachable. Preserve state through orientation changes and restore keyboard focus on dialog dismissal. Respect display cutouts and reduced motion. Verify both production entry points with the [device matrix](COMPATIBILITY.md).

@@ -2,9 +2,9 @@
 
 **Every rupee accounted for.** A browser-local reconciliation studio for Indian bank credits, UPI and gateway settlements, purchase registers and GSTR-2B. No account, API or analytics.
 
-## Try it on a Mac
+## Start on a phone, tablet or computer
 
-If you have the release ZIP, extract it and double-click **TallyPulse.html** in the extracted folder. Open it with a recent Chrome or Chromium browser. No server or installation is required for this copy. For a source checkout, use the build steps below.
+Open the static site in a current browser. To start offline, extract the release ZIP and open **TallyPulse.html** in a full browser. On a Mac you can use **Open With** from Finder. This copy needs no server or installation. If a phone opens the HTML in a file preview, use a browser that allows local HTML, JavaScript, workers, file selection and downloads, or open the static site before going offline. For a source checkout, see the build steps below.
 
 1. Choose **Launch Studio**. The session opens empty. Files never need to leave your device.
 2. Drop a CSV on its source card or select **Choose CSV**. Use a bank statement for duplicate and reversal checks. Add a gateway or UPI report to compare settlements. For GST, select a purchase register and GSTR-2B for the same period. You can run both workflows together.
@@ -13,6 +13,12 @@ If you have the release ZIP, extract it and double-click **TallyPulse.html** in 
 5. Search or filter the results and open a record to check its source rows. Select **Export CSV** to save all filtered results, or download one record from its evidence panel.
 
 Back and Forward navigate between steps. Editing sources or settings invalidates previous results. **Clear data** asks before removing the current session. Refreshing or closing the page also discards the session. Export first to keep a copy.
+
+### Touch and keyboard
+
+On compact screens, use **Menu** to jump to a landing section. Tap **Choose CSV** to open the device picker. The ledger switches to cards on narrow screens. Open a card for the full reference, amounts and source rows. Rotate without reloading to keep your selections. Find downloaded CSVs in your browser’s downloads list.
+
+With a keyboard, use Tab and Shift+Tab to move, Enter to activate buttons and Escape to close the evidence panel. System reduced-motion preferences suppress animation. For tested sizes and browser limitations see [device checks](docs/COMPATIBILITY.md).
 
 ## Run from source
 
@@ -54,5 +60,7 @@ npx playwright install chromium
 npm run test:e2e
 git log --oneline
 ```
+
+To add the Firefox and WebKit device checks, run `npx playwright install --with-deps chromium firefox webkit` and then `ALL_ENGINES=1 npm run test:e2e` in a POSIX shell.
 
 The verification script runs TypeScript, ESLint, Vitest with engine coverage, then the production build. Playwright tests the production page and portable file. Set `CHROMIUM_PATH` for a local Chromium binary if needed. CI is defined in [the workflow](.github/workflows/ci.yml). Local results and decisions are in [the build record](docs/BUILD.md). See [reviewed requirements](docs/PRD.md), [engineering guidance](AGENTS.md) and [dependency notices](docs/THIRD_PARTY.txt).
