@@ -1,11 +1,17 @@
 # TallyPulse — Every rupee accounted for.
 
-Build a private reconciliation studio for Indian finance teams, founders and freelancers using static React, strict TypeScript, Vite and a dedicated worker. No server-side computation, remote assets, account, analytics or storage of rows. The reviewed scope below supersedes the initial concept wherever it conflicts.
+Build a private browser-local reconciliation studio for Indian finance teams, founders and freelancers. The latest scope removes all preloaded financial records. Production must never import the test fixture generator or expose a demo selector.
 
-## Acceptance flows
-- From the warm paper landing page run Pune SaaS Startup in one click, or pick Freelance Dev + Razorpay or D2C Store UPI Rush. Show the active scenario and label synthetic data. Canvas hands use local scanline dots, staggered poses and progress-linked motion. Stop animation on reduced motion.
-- The Pune batch contains ₹6,000 and ₹4,000 gross, ₹200 fees and ₹36 fee tax. Expect ₹9,764 and observe ₹9,664. Surface a ₹100 shortfall. Inspect the waterfall and every source row, then export the discrepancy.
-- Independently show ₹1,800 of documented tax absent from supplied GSTR-2B. Only flag for review. Never infer tax from debits or decide eligibility.
-- Accept Indian bank, gateway, purchase and 2B CSV files with mapping, field validation, cancellation and clear. Distinguish missing data, exact links, discrepancies, ambiguous candidates and unmatched records. Estimated fee scenarios require explicit opt-in and manual review.
-- Separate reversals and possible duplicate debits. Filter, search and export a spreadsheet-safe CSV of selected results. Run offline once assets are loaded.
-- Verify via typecheck, lint, engine tests, production build and browser tests. Measure before making performance claims. Public deployment and competition submission are outside this build.
+## Product flow
+
+1. Home introduces settlement matching, reversal checks and invoice review. A procedural halftone canvas, animated ledger paths, workflow, privacy guidance, FAQ and footer lead to Launch Studio.
+2. Import opens an empty workspace. Accept UTF-8 CSVs via the keyboard-accessible picker or drop zone. Detect common bank, gateway and GST columns, permit manual overrides and show missing fields or source pairs. A bank-only session supports anomaly checks. Gateway reports need the bank. GST review requires both invoice sources.
+3. Review files first validates each mapped source inside a worker. Only show the validated screen for successful parses. Surface file names, periods, record counts, mapped fields and missing references. Accept optional matching settings, then run reconciliation in the worker.
+4. Results display KPIs for supplied sources only, based on calculated records. Show discrepancies, potential ITC for review, possible duplicates, reversals, ambiguous suggestions and unlinked rows. Support search, filtering, pagination, source evidence, a settlement waterfall and safe CSV exports.
+5. Retain inputs in tab memory across hash navigation. Invalidate results when mappings, sources or settings change. Confirm clearing the session. Never revive discarded records from browser history.
+
+## Acceptance criteria
+
+Static React, strict TypeScript and Vite. Use local assets and no server-side computation, tracking, or persistence of financial data. The production site works after disconnecting, and the standalone HTML starts offline. Respect reduced motion and keyboard navigation. Do not introduce artificial computation delays for animation.
+
+Keep integer-paise math, one-time bank credit consumption, review-only fuzzy and estimated links, and documented GST amounts only. Preserve source evidence. Test the production entry, portable file, invalid data and interrupted work as well as normal runs. See the field guide and build record for scope and verification.

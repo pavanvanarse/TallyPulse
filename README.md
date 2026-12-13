@@ -6,11 +6,13 @@
 
 If you have the release ZIP, extract it and double-click **TallyPulse.html** in the extracted folder. Open it with a recent Chrome or Chromium browser. No server or installation is required for this copy. For a source checkout, use the build steps below.
 
-1. Select **Run instant sample**. The fictional Pune SaaS Startup loads 120 source rows.
-2. Select **₹100 unexplained shortfall**. Two payments of ₹6,000 and ₹4,000 less ₹200 fee and ₹36 tax give ₹9,764 expected. The bank credited ₹9,664. Check the UTR, two gateway rows and one bank row. Choose **Export discrepancy**.
-3. Filter by **GST review** and open INV-2048. ₹1,800 is the purchase record's documented tax missing from the supplied GSTR-2B. This is a review item only.
-4. Try the other samples for a refund and competing credits (75 rows), or suspected duplicate debits and reversals (300 rows).
-5. Choose **Launch Studio** for your own CSVs. Check each mapping, especially settlement IDs, units and deductions. **Clear data** removes the current ledger from the app. Starting a new successful run replaces the previous ledger.
+1. Choose **Launch Studio**. The session opens empty. Files never need to leave your device.
+2. Drop a CSV on its source card or select **Choose CSV**. Use a bank statement for duplicate and reversal checks. Add a gateway or UPI report to compare settlements. For GST, select a purchase register and GSTR-2B for the same period. You can run both workflows together.
+3. Open **Map columns** to check the detected fields. Use rupees and one header row per file. Select **Review files**. Correct any reported row errors, then remove and reselect a corrected CSV.
+4. Verify the source periods, column mappings and counts. Optional matching settings control the tolerance for suggestions and fee estimates. Choose **Run reconciliation**. You can cancel while the worker is running.
+5. Search or filter the results and open a record to check its source rows. Select **Export CSV** to save all filtered results, or download one record from its evidence panel.
+
+Back and Forward navigate between steps. Editing sources or settings invalidates previous results. **Clear data** asks before removing the current session. Refreshing or closing the page also discards the session. Export first to keep a copy.
 
 ## Run from source
 

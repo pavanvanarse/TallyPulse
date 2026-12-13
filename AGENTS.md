@@ -6,4 +6,5 @@ Read docs/PRD.md and docs/CSV_SCHEMAS.md first. The reviewed scope takes precede
 - Pure functions under src/engine. Worker owns parsing, matching and CSV generation. Use integer paise from decimal digits. Preserve each source row. Never treat an estimate or a fuzzy signal as confirmed. Never infer GST eligibility.
 - Use local scanline hands, #f7f7f5 paper, #111111 ink, #0d0d0d dots, #9a9a9a muted headline and rainbow glow only at the primary action. Respect reduced motion and tabular numerals.
 - Before committing code run npm run verify (typecheck, lint, test:run, build in that order) and npm run test:e2e. Keep engine tests for INR, dates, UTR, fee scenarios, grouping, ambiguity, reversals, duplicate debits, tax and CSV safety.
-- Use only fictional data for evidence. Record real actions and limitations.
+- Start with an empty session. Synthetic records belong exclusively under tests/. Never import those fixtures from src/, embed dashboard values, or restore production demos. Screenshots showing test uploads must be labelled accordingly.
+- Preserve the Home → Import → Review → Results flow, keyboard and history navigation, cancel and clear controls, and direct offline launch. Check the production site and portable build. Record actual results and limitations.
