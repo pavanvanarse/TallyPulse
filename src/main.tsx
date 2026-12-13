@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import "./journey.css";
+import "./devices.css";
 import { Import, Review } from "./components/Import";
 import { Ledger, Evidence, type Book } from "./components/Ledger";
 import { Landing } from "./components/Landing";
@@ -26,6 +27,7 @@ import {
   type Mapping,
 } from "./types/recon";
 import { sourceIssue } from "./engine/validation";
+import { dispatch } from "./workers/dispatch";
 import Worker from "./workers/recon.worker?worker&inline";
 
 const pages = ["home", "import", "review", "results"] as const;
@@ -50,8 +52,13 @@ function Dialog({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
+    const opener = document.activeElement;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog
@@ -63,9 +70,12 @@ function Dialog({
       }}
     >
       <article>
-        <button aria-label="Close" className="close" onClick={close}>
-          <X size={19} />
-        </button>
+        <div className="dialogBar">
+          <span className="eyebrow">{label}</span>
+          <button aria-label="Close" className="close" onClick={close}>
+            <X size={19} />
+          </button>
+        </div>
         {children}
       </article>
     </dialog>
@@ -80,6 +90,7 @@ function App() {
   const [panel, open] = useState<Result | "menu" | "clear" | null>(null);
   const [busy, set] = useState<{ stage: string; value: number } | null>(null);
   const [error, warn] = useState("");
+  const reader = useRef<AbortController | null>(null);
   const worker = useRef<Worker | null>(null);
   const available: Page = book
     ? "results"
@@ -90,6 +101,8 @@ function App() {
     pages.indexOf(page) > pages.indexOf(available) ? available : page;
   const step = pages.indexOf(current);
   function cancel() {
+    reader.current?.abort();
+    reader.current = null;
     worker.current?.terminate();
     worker.current = null;
     set(null);
@@ -107,6 +120,8 @@ function App() {
     window.addEventListener("hashchange", jump);
     return () => {
       window.removeEventListener("hashchange", jump);
+      reader.current?.abort();
+      reader.current = null;
       worker.current?.terminate();
     };
   }, []);
@@ -184,6 +199,8 @@ function App() {
       if (data.op === "error") warn(data.message);
       if (data.op === "csv") {
         const a = document.createElement("a");
+        a.hidden = true;
+        document.body.append(a);
         const url = URL.createObjectURL(
           new Blob([data.text], { type: "text/csv;charset=utf-8" }),
         );
@@ -193,11 +210,19 @@ function App() {
           (job.op === "export" && job.rows.length === 1 ? "record" : "ledger") +
           ".csv";
         a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
       }
       cancel();
     };
-    w.postMessage(job);
+    reader.current = new AbortController();
+    dispatch(w, job, reader.current.signal).catch(() => {
+      if (worker.current !== w) return;
+      warn(
+        "Unable to read a local file. Check access, then choose the CSV again in a full browser.",
+      );
+      cancel();
+    });
   }
   function inspect(kind: Kind, file: File) {
     if (!/\.csv$/i.test(file.name) || !file.size) {
@@ -224,7 +249,14 @@ function App() {
           key={id}
           onClick={() => {
             close();
-            document.getElementById(id)?.scrollIntoView();
+            requestAnimationFrame(() => {
+              const target = document.getElementById(id);
+              if (target) {
+                target.tabIndex = -1;
+                target.focus({ preventScroll: true });
+                target.scrollIntoView();
+              }
+            });
           }}
         >
           {title}
@@ -257,6 +289,7 @@ function App() {
         <div className="wrap row">
           <button
             className="logo"
+            aria-label="TallyPulse home"
             onClick={() => (step ? go("home") : window.scrollTo(0, 0))}
           >
             <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
@@ -273,7 +306,7 @@ function App() {
           </button>
           {!step ? (
             <>
-              <nav>{links}</nav>
+              <nav aria-label="Page sections">{links}</nav>
               <div className="actions">
                 <button className="pill" onClick={() => go(available)}>
                   {book ? "View results" : "Launch Studio"}{" "}
@@ -282,6 +315,8 @@ function App() {
                 <button
                   className="menu"
                   aria-label="Menu"
+                  aria-haspopup="dialog"
+                  aria-expanded={panel === "menu"}
                   onClick={() => open("menu")}
                 >
                   <Menu size={21} />
@@ -371,7 +406,9 @@ function App() {
           }
         >
           {panel === "menu" ? (
-            <div className="mobilelinks">{links}</div>
+            <nav aria-label="Page sections" className="mobilelinks">
+              {links}
+            </nav>
           ) : panel === "clear" ? (
             <>
               <h2>Clear this session?</h2>

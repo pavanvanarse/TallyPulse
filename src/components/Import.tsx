@@ -69,13 +69,15 @@ export function Import({
         <p>Use CSV files with one header row and amounts in rupees.</p>
       </div>
       <div className="deskGrid">
-        <div className="dropGrid">
+        <div className="dropGrid" aria-busy={busy}>
           {kinds.map((k, i) => {
             const data = inputs[k],
               Icon = icons[k];
             const problem = data ? mappingIssue(k, data.map) : "";
             return (
               <section
+                data-source={k}
+                aria-label={labels[k] + " file"}
                 key={k}
                 style={{ animationDelay: i * 60 + "ms" }}
                 className={
@@ -107,7 +109,7 @@ export function Import({
                   <>
                     <div className="fileRow">
                       <FileText size={17} />
-                      <span title={data.file.name}>{data.file.name}</span>
+                      <span>{data.file.name}</span>
                       <button
                         aria-label={"Remove " + labels[k]}
                         disabled={busy}
@@ -149,7 +151,8 @@ export function Import({
                 ) : (
                   <label className="pick">
                     <Upload size={16} />
-                    <b>Choose CSV</b> or drop here
+                    <b>Choose CSV</b>
+                    <span className="dropHint"> or drop here</span>
                     <input
                       aria-label={labels[k]}
                       type="file"
@@ -236,7 +239,7 @@ export function Review({
         <p>Confirm the periods and settings before matching.</p>
       </div>
       <div className="deskGrid">
-        <div className="reviewList">
+        <div className="reviewList" aria-busy={busy}>
           {checks.map(({ kind, count, start, end, missingRefs }, i) => {
             const data = inputs[kind]!;
             const Icon = icons[kind];

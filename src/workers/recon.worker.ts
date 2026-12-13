@@ -1,5 +1,6 @@
 import {
   type Job,
+  type LocalFile,
   type Reply,
   type Check,
   kinds,
@@ -11,10 +12,12 @@ import { sourceIssue, optionIssue, summarize } from "../engine/validation";
 import { reconcile } from "../engine/matcher";
 import { csv } from "../engine/exporter";
 const send = (r: Reply) => self.postMessage(r);
+const read = ({ file, bytes }: LocalFile) =>
+  bytes ? new TextDecoder().decode(bytes) : file.text();
 self.onmessage = async ({ data }: MessageEvent<Job>) => {
   try {
     if (data.op === "inspect") {
-      const headers = inspect(await data.file.text());
+      const headers = inspect(await read(data));
       return send({ op: "headers", headers, map: detect(data.kind, headers) });
     }
     if (data.op === "export") return send({ op: "csv", text: csv(data.rows) });
@@ -32,7 +35,7 @@ self.onmessage = async ({ data }: MessageEvent<Job>) => {
         "Reading " + labels[k],
         Math.floor(((data.op === "validate" ? 95 : 40) * i) / selected.length),
       );
-      const records = normalize(k, await file.text(), file.name, map);
+      const records = normalize(k, await read(inputs[k]!), file.name, map);
       if (data.op === "validate") checks.push(summarize(k, records));
       else for (const r of records) rows.push(r);
     }

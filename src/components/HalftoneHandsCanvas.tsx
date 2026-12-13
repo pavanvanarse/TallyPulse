@@ -140,6 +140,7 @@ export function Hands() {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const tiles = [false, true].map((r) => [paint(r, false), paint(r, true)]);
     let frame = 0,
+      density = 0,
       w = 0,
       h = 0,
       last = 0,
@@ -148,19 +149,35 @@ export function Hands() {
       visible = true;
     function draw(ms: number) {
       const t = reduce.matches ? 0 : ms / 1000;
-      const ratio = Math.min(2, devicePixelRatio || 1);
-      if (visible && !reduce.matches) frame = requestAnimationFrame(draw);
-      if (ms && ms - last < 30) return;
+      // Bound the backing surface on large, high-density screens.
+      const ratio = Math.min(
+        2,
+        devicePixelRatio || 1,
+        Math.sqrt(
+          2400000 / Math.max(1, canvas.clientWidth * canvas.clientHeight),
+        ),
+      );
+      if (visible && !document.hidden && !reduce.matches)
+        frame = requestAnimationFrame(draw);
+      if (ms && ms - last < (w < 750 ? 40 : 30)) return;
       last = ms;
-      if (canvas.clientWidth !== w || canvas.clientHeight !== h) {
+      if (
+        canvas.clientWidth !== w ||
+        canvas.clientHeight !== h ||
+        density !== ratio
+      ) {
+        density = ratio;
         w = canvas.clientWidth;
         h = canvas.clientHeight;
         canvas.width = w * ratio;
         canvas.height = h * ratio;
       }
       if (!w) return;
-      const mobile = w < 750,
-        span = mobile ? w * 0.47 : Math.min((w - 226) * 0.5, w * 0.409, 780),
+      const landscape = window.innerHeight <= 540 && window.innerWidth >= 500,
+        mobile = w < 750 && !landscape,
+        span = mobile
+          ? w * 0.47
+          : Math.min((w - 230) * 0.5, w * 0.409, landscape ? 310 : 1000),
         scale = span / 640;
       const step = Math.max(2.05, span / 141),
         pitch = step * 1.51;
@@ -237,10 +254,12 @@ export function Hands() {
     screen.observe(canvas);
     const observer = new ResizeObserver(restart);
     observer.observe(canvas);
+    document.addEventListener("visibilitychange", restart);
     reduce.addEventListener("change", restart);
     restart();
     return () => {
       observer.disconnect();
+      document.removeEventListener("visibilitychange", restart);
       screen.disconnect();
       window.removeEventListener("pointermove", follow);
       window.removeEventListener("pointerleave", reset);

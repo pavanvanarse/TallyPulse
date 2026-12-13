@@ -120,11 +120,15 @@ export function Evidence({ r, download }: { r: Result; download: Export }) {
             ))}
         </details>
       ))}
-      <button className="pill wide" onClick={() => download([r])}>
-        <Download size={16} />
-        Export{" "}
-        {["Surplus", "Shortfall"].includes(r.status) ? "discrepancy" : "record"}
-      </button>
+      <div className="downloadBar">
+        <button className="pill wide" onClick={() => download([r])}>
+          <Download size={16} />
+          Export{" "}
+          {["Surplus", "Shortfall"].includes(r.status)
+            ? "discrepancy"
+            : "record"}
+        </button>
+      </div>
     </>
   );
 }
@@ -220,6 +224,15 @@ export function Ledger({
           .includes(needle)),
   );
   const pages = Math.max(1, Math.ceil(filtered.length / 12));
+  function turn(next: number) {
+    go(next);
+    requestAnimationFrame(() => {
+      const first =
+        document.querySelector<HTMLButtonElement>(".ledger .record");
+      first?.focus({ preventScroll: true });
+      first?.scrollIntoView({ block: "center" });
+    });
+  }
   return (
     <main className="studio wrap">
       <div className="row">
@@ -238,7 +251,11 @@ export function Ledger({
         style={{ "--cols": kpis.length } as React.CSSProperties}
       >
         {kpis.map((k, i) => (
-          <div key={k.name} style={{ animationDelay: i * 55 + "ms" }}>
+          <div
+            className={String(k.value).length > 10 ? "largeMetric" : undefined}
+            key={k.name}
+            style={{ animationDelay: i * 55 + "ms" }}
+          >
             <div className="row">
               {k.name}
               <k.icon size={17} />
@@ -259,10 +276,10 @@ export function Ledger({
           </strong>
         </button>
       )}
-      <section className="ledger">
+      <section className="ledger" aria-label="Reconciliation ledger">
         <div className="tools">
           <h2>
-            Ledger <small>{filtered.length}</small>
+            Ledger <small aria-live="polite">{filtered.length}</small>
           </h2>
           <label className="search">
             <Search size={16} />
@@ -307,7 +324,7 @@ export function Ledger({
             <Download size={15} /> Export CSV
           </button>
         </div>
-        <div className="grid headings">
+        <div className="grid headings" aria-hidden="true">
           <span>Record</span>
           <span>Reference</span>
           <span>Date</span>
@@ -318,6 +335,7 @@ export function Ledger({
         {filtered.slice(page * 12, page * 12 + 12).map((r, i) => (
           <button
             className="grid record"
+            aria-haspopup="dialog"
             key={page + "-" + filter + "-" + i}
             style={{ animationDelay: i * 22 + "ms" }}
             onClick={() => view(r)}
@@ -326,7 +344,11 @@ export function Ledger({
             <span className="mono">{r.ref || "—"}</span>
             <span>{r.date || "—"}</span>
             <Badge r={r} />
-            <b>{money(r.amount)}</b>
+            <b
+              className={money(r.amount).length > 12 ? "longAmount" : undefined}
+            >
+              {money(r.amount)}
+            </b>
             <ArrowUpRight size={16} />
           </button>
         ))}
@@ -340,14 +362,14 @@ export function Ledger({
           <button
             aria-label="Previous"
             disabled={!page}
-            onClick={() => go(page - 1)}
+            onClick={() => turn(page - 1)}
           >
             <ChevronLeft size={15} />
           </button>
           <button
             aria-label="Next"
             disabled={page + 1 >= pages}
-            onClick={() => go(page + 1)}
+            onClick={() => turn(page + 1)}
           >
             <ChevronRight size={15} />
           </button>
