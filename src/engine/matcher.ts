@@ -149,6 +149,11 @@ export function reconcile(
     credits.filter((c) => !claims.has(c.ref)),
     (c) => String(Math.floor(c.time / day)),
   );
+  for (const bucket of byDay.values()) {
+    bucket.sort((a, b) =>
+      a.amount === b.amount ? 0 : a.amount < b.amount ? -1 : 1,
+    );
+  }
   for (const { rows, keys, flow } of batches) {
     const first = rows[0],
       ref = keys.join(", ");
@@ -219,14 +224,19 @@ export function reconcile(
     const vendor = vendorKey(first.vendor);
     const candidates: Txn[] = [];
     for (let i = -4; i <= 4; i++) {
-      for (const x of byDay.get(String(Math.floor(first.time / day) + i)) ||
-        []) {
-        if (
-          (ref && x.ref) ||
-          abs(x.amount - flow.expected) > tolerance ||
-          Math.abs(first.time - x.time) > 4 * day
-        )
-          continue;
+      const bucket = byDay.get(String(Math.floor(first.time / day) + i)) || [];
+      // Find the first plausible amount without scanning the entire day.
+      let lo = 0,
+        hi = bucket.length;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (bucket[mid].amount < flow.expected - tolerance) lo = mid + 1;
+        else hi = mid;
+      }
+      for (let j = lo; j < bucket.length; j++) {
+        const x = bucket[j];
+        if (x.amount > flow.expected + tolerance) break;
+        if ((ref && x.ref) || Math.abs(first.time - x.time) > 4 * day) continue;
         if (similar(vendor, vendorKey(x.vendor)) >= 0.72) candidates.push(x);
       }
     }

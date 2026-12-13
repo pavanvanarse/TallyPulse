@@ -11,12 +11,11 @@ const names: Record<string, string> = {
   Vendor:
     "vendor|merchant|name|suppliername|tradename|tradenameofthesupplier|tradelegalname|customername",
   UTR: "utr|rrn|reference|refno|referenceno|referencenumber|chqrefno|chequeno|refnochequeno|settlementutr|upireferenceid|utrnumber",
-  Amount:
-    "amount|amountinr|transactionamount|gross|grossamount|paymentamount|creditamountinr",
+  Amount: "amount|amountinr|transactionamount|gross|grossamount|paymentamount",
   Debit:
-    "debit|withdrawal|withdrawalamt|withdrawalamount|withdrawalamountinr|debitamount|debitinr",
+    "debit|withdrawal|withdrawalamt|withdrawalamount|withdrawalamountinr|debitamount|debitamountinr|debitinr",
   Credit:
-    "credit|deposit|depositamt|depositamount|depositamountinr|creditamount|creditinr",
+    "credit|deposit|depositamt|depositamount|depositamountinr|creditamount|creditamountinr|creditinr",
   Settlement: "settlementid|settlement|batchid|paymentid",
   Fee: "fee|fees|gatewayfee|tdr|servicefee",
   Tax: "tax|gst|gstamount|taxamount|gstontdr|gstonfee|feetax|totaltax|totaltaxamount|totalgst",
@@ -57,13 +56,23 @@ export const fields: Record<Kind, string[]> = {
   gstr: taxFields,
 };
 export function detect(kind: Kind, headers: string[]): Mapping {
+  // Prefer settlement-level fields even when payment-level fields appear first.
+  const columns = new Map(
+    headers.map((h) => [h.toLowerCase().replace(/[^a-z0-9]/g, ""), h]),
+  );
+  const preferred: Record<string, string[]> =
+    kind === "gateway"
+      ? {
+          UTR: ["settlementutr"],
+          Date: ["settlementdate", "settledat"],
+          Amount: ["grossamount", "gross", "paymentamount"],
+        }
+      : {};
   return Object.fromEntries(
-    fields[kind].map((f) => [
-      f,
-      headers.find((h) =>
-        names[f].split("|").includes(h.toLowerCase().replace(/[^a-z0-9]/g, "")),
-      ) || "",
-    ]),
+    fields[kind].map((f) => {
+      const aliases = [...(preferred[f] ?? []), ...names[f].split("|")];
+      return [f, aliases.map((k) => columns.get(k)).find(Boolean) ?? ""];
+    }),
   );
 }
 function parse(text: string, preview = 0) {

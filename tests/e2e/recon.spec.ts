@@ -24,7 +24,11 @@ test("open offline, reconcile, inspect the original payments, export and clear",
   context.on("request", (r) => urls.push(r.url()));
   await start(page);
   await expect
-    .poll(() => page.locator("canvas").evaluate((el) => (el as HTMLCanvasElement).toDataURL().length))
+    .poll(() =>
+      page
+        .locator("canvas")
+        .evaluate((el) => (el as HTMLCanvasElement).toDataURL().length),
+    )
     .toBeGreaterThan(20000);
   await snap(page, "TallyPulse-home");
   expect(urls.every((url) => url.startsWith("http://127.0.0.1:4173/"))).toBe(
@@ -89,28 +93,24 @@ test("manual CSV mapping, error correction, search and zero outbound requests", 
   page.on("websocket", (ws) => outbound.push(ws.url()));
   await button(page, "Launch Studio").click();
   const upload = async (s: string) =>
-    page
-      .getByLabel("Bank statement", { exact: true })
-      .setInputFiles({
-        name: "bank.csv",
-        mimeType: "text/csv",
-        buffer: Buffer.from(s),
-      });
+    page.getByLabel("Bank statement", { exact: true }).setInputFiles({
+      name: "bank.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(s),
+    });
   await upload("When,Value,Narration\n08/03/26,960,UPI/609999999999/Example");
   await page.getByText("bank.csv · Edit mapping").click();
   await page.getByLabel("Bank statement Date").selectOption("When");
   await button(page, "Reconcile files").click();
   await expect(page.getByRole("alert")).toContainText("row 2");
   await page.getByLabel("Bank statement Amount").selectOption("Value");
-  await page
-    .getByLabel("Gateway / UPI", { exact: true })
-    .setInputFiles({
-      name: "gateway.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from(
-        "Date,Settlement ID,Amount,UTR\n08/03/26,local-1,1000,609999999999",
-      ),
-    });
+  await page.getByLabel("Gateway / UPI", { exact: true }).setInputFiles({
+    name: "gateway.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Date,Settlement ID,Amount,UTR\n08/03/26,local-1,1000,609999999999",
+    ),
+  });
   await expect(page.getByText("gateway.csv · Edit mapping")).toBeAttached();
   await button(page, "Reconcile files").click();
   await expect(page.locator(".notice")).toContainText(
@@ -127,9 +127,14 @@ test("mobile reduced motion and alternative samples", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await start(page);
   const canvas = page.locator("canvas");
-  const a = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
+  const a = await canvas.evaluate((el) =>
+    (el as HTMLCanvasElement).toDataURL(),
+  );
   await snap(page, "TallyPulse-mobile");
-  expect((await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())) === a).toBe(true);
+  expect(
+    (await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())) ===
+      a,
+  ).toBe(true);
   await button(page, "Menu").click();
   await button(page, "Samples").click();
   await page
@@ -163,4 +168,29 @@ test("downloadable file launches without a server or a network", async ({
     "₹100 unexplained shortfall",
   );
   expect(urls.filter((x) => /^https?:/.test(x))).toEqual([]);
+});
+
+test("cancelling a large import discards the worker result", async ({
+  page,
+}) => {
+  await start(page);
+  await button(page, "Launch Studio").click();
+  await page
+    .getByLabel("Bank statement", { exact: true })
+    .setInputFiles({
+      name: "volume.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        "Date,Amount,Narration\n" + "08/03/26,100,Sample\n".repeat(50000),
+      ),
+    });
+  await expect(page.getByText("volume.csv · Edit mapping")).toBeAttached();
+  await button(page, "Reconcile files").click();
+  await button(page, "Cancel").click();
+  await expect(button(page, "Reconcile files")).toBeEnabled();
+  await button(page, "Close").click();
+  await button(page, "Run instant sample").click();
+  await expect(page.locator(".notice")).toContainText(
+    "₹100 unexplained shortfall",
+  );
 });

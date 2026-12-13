@@ -220,3 +220,27 @@ it("neutralizes formulas after CSV parsing", () => {
   }
   expect(csv(reconcile([txn({ amount: -15n })]))).toContain("0.15");
 });
+
+it("prioritizes batch identifiers, dates and references over payment fields", () => {
+  const rows = normalize(
+    "gateway",
+    "payment_id,created_at,utr,amount,settlement_id,settled_at,settlement_utr,gross_amount\npay_A,01/03/26,311111111111,90,set_A,08/03/26,322222222222,100",
+  );
+  expect(rows[0]).toMatchObject({
+    id: "set_A",
+    ref: "322222222222",
+    amount: 10000n,
+    date: "2026-03-08",
+  });
+});
+it("finds only plausible credits within a mixed day of activity", () => {
+  const deposits = [10000n, 50000n, 976399n, 977000n].map((amount) =>
+    txn({ amount, ref: "" }),
+  );
+  const result = reconcile([...gateway, ...deposits]).find(
+    (r) => r.status === "Review",
+  );
+  expect(result?.sources).toHaveLength(3);
+  expect(result?.sources[2]).toBe(deposits[2]);
+  expect(utr("UPI/000000000000/DR")).toBe("");
+});

@@ -21,14 +21,13 @@ self.onmessage = async ({ data }: MessageEvent<Job>) => {
       if (!item) continue;
       progress("Parsing " + labels[k], 5 + 8 * i);
       const { file, map } = item;
-      rows.push(
-        ...normalize(
-          k,
-          typeof file === "string" ? file : await file.text(),
-          typeof file === "string" ? labels[k] + ".csv" : file.name,
-          map,
-        ),
+      const sourceRows = normalize(
+        k,
+        typeof file === "string" ? file : await file.text(),
+        typeof file === "string" ? labels[k] + ".csv" : file.name,
+        map,
       );
+      for (const row of sourceRows) rows.push(row);
     }
     progress("Indexing references", 40);
     const results = reconcile(rows, data.options, (v) =>
