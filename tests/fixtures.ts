@@ -1,4 +1,5 @@
-import type { Inputs } from "../types/recon";
+import type { Kind } from "../src/types/recon";
+type Inputs = Partial<Record<Kind, { file: string }>>;
 export const samples = [
   {
     name: "Pune SaaS Startup",

@@ -6,7 +6,7 @@ import { inspect, normalize } from "../../src/engine/normalizer";
 import { reconcile } from "../../src/engine/matcher";
 import { csv } from "../../src/engine/exporter";
 import { defaults, kinds, type Txn } from "../../src/types/recon";
-import { sample, samples } from "../../src/data/samples";
+import { sample, samples } from "../fixtures";
 import Papa from "papaparse";
 describe("INR", () => {
   it.each([

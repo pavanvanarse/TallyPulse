@@ -2,21 +2,18 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
-  ArrowRight,
-  LockKeyhole,
-  ChevronsUpDown,
   X,
   Menu,
-  Activity,
-  FileCheck2,
+  Check,
+  Trash2,
   ShieldCheck,
-  FolderOpen,
+  Activity,
 } from "lucide-react";
 import "./style.css";
-import { Hands } from "./components/HalftoneHandsCanvas";
-import { Import } from "./components/Import";
+import "./journey.css";
+import { Import, Review } from "./components/Import";
 import { Ledger, Evidence, type Book } from "./components/Ledger";
-import { samples } from "./data/samples";
+import { Landing } from "./components/Landing";
 import {
   defaults,
   type Result,
@@ -24,42 +21,31 @@ import {
   type Inputs,
   type Reply,
   type Job,
+  type Check as Summary,
+  type Kind,
+  type Mapping,
 } from "./types/recon";
+import { sourceIssue } from "./engine/validation";
 import Worker from "./workers/recon.worker?worker&inline";
-const info = {
-  Engine: {
-    icon: Activity,
-    text: [
-      "Each gateway settlement groups payments by settlement ID. Gross payments less reported fees, fee tax and refunds, plus signed adjustments, give the expected credit.",
-      "A unique shared reference links a batch to one bank credit. Differences stay visible. Unreferenced candidates require review even when the amount, vendor and dates look similar.",
-      "Equal opposite movements with a reversal marker and matching reference within 48 hours are separated before checking repeated debits.",
-    ],
-  },
-  "GST Rules": {
-    icon: FileCheck2,
-    text: [
-      "Compare your purchase register with GSTR-2B for the same period. TallyPulse joins GSTIN and invoice number, then compares documented tax amounts.",
-      "Potential ITC only includes tax recorded on a single purchase invoice absent from the supplied statement. Missing, repeated and conflicting records need review.",
-      "This tool cannot determine eligibility or file a return. Verify against your records with your tax adviser.",
-    ],
-  },
-  Privacy: {
-    icon: ShieldCheck,
-    text: [
-      "Your CSV files are processed in this tab using a local browser worker. No accounts, analytics or financial uploads.",
-      "Clear data removes the current ledger from the app. Closing the tab also ends the session. Downloaded CSVs contain your original source fields and stay on your device until you delete them.",
-      "After the production page loads, you can disconnect and continue working in the open tab.",
-    ],
-  },
-};
-type Panel = keyof typeof info | "Samples" | "Launch Studio" | "Menu" | Result;
-const nav = Object.keys(info) as (keyof typeof info)[];
-function Drawer({
+
+const pages = ["home", "import", "review", "results"] as const;
+type Page = (typeof pages)[number];
+const names = ["Home", "Import", "Review", "Results"];
+function requested(): Page {
+  const page = pages.find((p) => location.hash === "#/" + p);
+  return page ?? "home";
+}
+function go(page: Page) {
+  location.hash = "/" + page;
+}
+function Dialog({
   children,
   close,
+  label,
 }: {
   children: ReactNode;
   close: () => void;
+  label: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -69,7 +55,7 @@ function Drawer({
   }, []);
   return (
     <dialog
-      aria-label="Studio panel"
+      aria-label={label}
       ref={ref}
       onCancel={close}
       onClick={(e) => {
@@ -86,46 +72,114 @@ function Drawer({
   );
 }
 function App() {
+  const [page, route] = useState<Page>(requested);
   const [book, save] = useState<Book | null>(null);
-  const [panel, open] = useState<Panel | null>(null);
+  const [inputs, store] = useState<Inputs>({});
+  const [options, adjust] = useState<Options>(defaults);
+  const [checks, review] = useState<Summary[]>([]);
+  const [panel, open] = useState<Result | "menu" | "clear" | null>(null);
   const [busy, set] = useState<{ stage: string; value: number } | null>(null);
   const [error, warn] = useState("");
-  const [home, show] = useState(true);
   const worker = useRef<Worker | null>(null);
+  const available: Page = book
+    ? "results"
+    : checks.length
+      ? "review"
+      : "import";
+  const current =
+    pages.indexOf(page) > pages.indexOf(available) ? available : page;
+  const step = pages.indexOf(current);
   function cancel() {
     worker.current?.terminate();
     worker.current = null;
     set(null);
   }
+  function close() {
+    cancel();
+    open(null);
+    warn("");
+  }
+  useEffect(() => {
+    const jump = () => {
+      close();
+      route(requested());
+    };
+    window.addEventListener("hashchange", jump);
+    return () => {
+      window.removeEventListener("hashchange", jump);
+      worker.current?.terminate();
+    };
+  }, []);
+  useEffect(() => {
+    if (current !== page) {
+      history.replaceState(null, "", "#/" + current);
+      route(current);
+    }
+    document.title =
+      current === "home"
+        ? "TallyPulse — Every rupee accounted for."
+        : names[step] + " · TallyPulse";
+    window.scrollTo({ top: 0, behavior: "instant" });
+    const heading = document.querySelector("h1");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }, [current, page, step]);
+  function update(next: Inputs) {
+    store(next);
+    review([]);
+    save(null);
+    warn("");
+    if (!next.gateway) adjust(defaults);
+  }
+  function change(k: Kind, map?: Mapping) {
+    const next = { ...inputs };
+    if (map && next[k]) next[k] = { ...next[k], map };
+    else delete next[k];
+    update(next);
+  }
   function process(job: Job) {
     warn("");
     cancel();
-    const w = new Worker();
+    let w: Worker;
+    try {
+      w = new Worker();
+    } catch {
+      warn("Unable to open a local worker. Try a recent Chromium browser.");
+      return;
+    }
     worker.current = w;
     set({
-      stage: job.op === "export" ? "Preparing CSV" : "Reading records",
-      value: 2,
+      stage:
+        job.op === "export"
+          ? "Preparing CSV"
+          : job.op === "inspect"
+            ? "Reading headers"
+            : "Checking sources",
+      value: 0,
     });
     w.onerror = () => {
-      warn("The worker could not start. Reload the app and try again.");
-      cancel();
+      if (worker.current === w) {
+        warn("The worker stopped. Check your files and retry.");
+        cancel();
+      }
     };
     w.onmessage = ({ data }: MessageEvent<Reply>) => {
       if (w !== worker.current) return;
       if (data.op === "progress") return set(data);
-      if (data.op === "result" && job.op === "run") {
-        save({
-          name:
-            job.sample === undefined
-              ? "Reconciliation"
-              : samples[job.sample].name,
-          rows: data.rows,
-          count: data.count,
-          synthetic: job.sample !== undefined,
+      if (data.op === "headers" && job.op === "inspect")
+        update({
+          ...inputs,
+          [job.kind]: { file: job.file, map: data.map, headers: data.headers },
         });
-        show(false);
-        open(null);
-        window.scrollTo(0, 0);
+      if (data.op === "checked") {
+        review(data.checks);
+        go("review");
+      }
+      if (data.op === "result") {
+        save({ rows: data.rows, count: data.count });
+        go("results");
       }
       if (data.op === "error") warn(data.message);
       if (data.op === "csv") {
@@ -145,77 +199,65 @@ function App() {
     };
     w.postMessage(job);
   }
-  const run = (inputs: Inputs, options: Options, sample?: number) =>
-    process({ op: "run", inputs, options, sample });
+  function inspect(kind: Kind, file: File) {
+    if (!/\.csv$/i.test(file.name) || !file.size) {
+      warn("Select a non-empty CSV with a single header row.");
+      return;
+    }
+    process({ op: "inspect", kind, file });
+  }
   const download = (rows: Result[]) => process({ op: "export", rows });
-  const close = () => {
-    cancel();
-    open(null);
-    warn("");
-  };
-  const clear = () => {
+  function clear() {
     close();
-    show(true);
-    save(null);
-    window.scrollTo(0, 0);
-  };
-  const choices = (
-    <div className="choices">
-      {samples.map((s, i) => (
-        <button key={i} onClick={() => run({}, defaults, i)}>
-          <span className="eyebrow">
-            0{i + 1} / {s.size} rows
-          </span>
-          <h3>
-            {s.name}
-            <ArrowUpRight size={19} />
-          </h3>
-          <span>{s.summary}</span>
-        </button>
-      ))}
-    </div>
-  );
+    update({});
+    go("import");
+  }
   const links = (
     <>
-      {nav.map((k) => (
-        <button key={k} onClick={() => open(k)}>
-          {k}
+      {[
+        ["workflow", "Workflow"],
+        ["features", "Checks"],
+        ["privacy", "Privacy"],
+        ["faq", "FAQ"],
+      ].map(([id, title]) => (
+        <button
+          key={id}
+          onClick={() => {
+            close();
+            document.getElementById(id)?.scrollIntoView();
+          }}
+        >
+          {title}
         </button>
       ))}
-      <button onClick={() => open("Samples")}>Samples</button>
     </>
   );
   const status = busy ? (
     <div className="running" role="status">
-      <strong>
-        {busy.stage} · {busy.value}%
-      </strong>
-      <progress value={busy.value} max={100} />
-      <button className="link" onClick={cancel}>
-        Cancel
-      </button>
+      <div className="row">
+        <Activity size={19} />
+        <strong>{busy.stage}</strong>
+        <button className="link" onClick={cancel}>
+          Cancel
+        </button>
+      </div>
+      <progress value={busy.value || undefined} max={100} />
     </div>
   ) : error ? (
-    <div className="error" role="alert">
+    <div role="alert" className="error">
       {error}
       <button className="link" onClick={() => warn("")}>
         Dismiss
       </button>
     </div>
   ) : null;
-  const alerts =
-    book?.rows.filter((r) => r.status !== "Matched" && r.status !== "Reversed")
-      .length || 0;
   return (
     <>
-      <header>
+      <header className={step ? "studioHeader" : ""}>
         <div className="wrap row">
           <button
             className="logo"
-            onClick={() => {
-              show(true);
-              window.scrollTo(0, 0);
-            }}
+            onClick={() => (step ? go("home") : window.scrollTo(0, 0))}
           >
             <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
               <rect width="34" height="34" rx="10" />
@@ -229,102 +271,127 @@ function App() {
             </svg>
             TallyPulse
           </button>
-          <nav>{links}</nav>
-          <div className="actions">
-            <button className="pill" onClick={() => open("Launch Studio")}>
-              Launch Studio <ArrowUpRight size={16} />
-            </button>
-            <button
-              aria-label="Menu"
-              className="menu"
-              onClick={() => open("Menu")}
-            >
-              <Menu size={21} />
-            </button>
-          </div>
-        </div>
-      </header>
-      {home || !book ? (
-        <main>
-          <section className="hero">
-            <Hands progress={busy?.value ?? (book ? 100 : 0)} alerts={alerts} />
-            <div className="intro">
-              <div className="eyebrow">
-                <i /> Private reconciliation studio
-              </div>
-              <h1>
-                <span>Every rupee</span>
-                <br />
-                accounted for.
-              </h1>
-              <p>
-                Reconcile bank deposits, UPI settlements and GST
-                <br className="desk" /> invoices, right in your browser.
-              </p>
-              <div className="cta">
-                <button
-                  className="pill glow"
-                  disabled={!!busy}
-                  onClick={() => (book ? show(false) : run({}, defaults, 0))}
-                >
-                  {book ? "Return to ledger" : "Run instant sample"}{" "}
-                  <ArrowRight size={19} />
-                </button>
-                <button className="samplepick" onClick={() => open("Samples")}>
-                  {book ? book.name : samples[0].name}{" "}
-                  <ChevronsUpDown size={14} />
-                </button>
-              </div>
-            </div>
-            <div className="trust">
-              <LockKeyhole size={14} /> No login <span /> No uploads <span />{" "}
-              Works offline
-            </div>
-          </section>
-          <section className="sampleSection wrap">
-            <div className="row">
-              <div>
-                <div className="eyebrow">Synthetic data</div>
-                <h2>Explore the samples</h2>
-              </div>
-              <button className="link" onClick={() => open("Launch Studio")}>
-                <FolderOpen size={17} /> Use my files
-              </button>
-            </div>
-            {choices}
-          </section>
-        </main>
-      ) : (
-        <Ledger book={book} view={open} download={download} clear={clear} />
-      )}
-      {panel ? (
-        <Drawer close={close}>
-          {typeof panel === "object" ? (
-            <Evidence r={panel} download={download} />
-          ) : panel === "Launch Studio" ? (
-            <Import run={run} />
-          ) : panel === "Menu" ? (
-            <div className="mobilelinks">{links}</div>
-          ) : panel === "Samples" ? (
+          {!step ? (
             <>
-              <span className="eyebrow">Synthetic data</span>
-              <h2>Choose a sample</h2>
-              {choices}
+              <nav>{links}</nav>
+              <div className="actions">
+                <button className="pill" onClick={() => go(available)}>
+                  {book ? "View results" : "Launch Studio"}{" "}
+                  <ArrowUpRight size={16} />
+                </button>
+                <button
+                  className="menu"
+                  aria-label="Menu"
+                  onClick={() => open("menu")}
+                >
+                  <Menu size={21} />
+                </button>
+              </div>
             </>
           ) : (
             <>
-              <span className="eyebrow">TallyPulse</span>
-              <h2>{panel}</h2>
-              {info[panel].text.map((t) => (
-                <p key={t}>{t}</p>
-              ))}
-              <button className="pill" onClick={() => open("Launch Studio")}>
-                Launch Studio <ArrowRight size={16} />
-              </button>
+              <nav aria-label="Reconciliation steps" className="steps">
+                {pages.slice(1).map((name, i) => (
+                  <button
+                    key={name}
+                    disabled={!!busy || i + 1 > pages.indexOf(available)}
+                    aria-current={current === name ? "step" : undefined}
+                    onClick={() => go(name)}
+                  >
+                    <i aria-hidden="true">
+                      {i + 1 < step ? <Check size={14} /> : i + 1}
+                    </i>
+                    {names[i + 1]}
+                  </button>
+                ))}
+              </nav>
+              {Object.values(inputs).some(Boolean) ? (
+                <button
+                  className="link"
+                  onClick={() => open("clear")}
+                  disabled={!!busy}
+                >
+                  <Trash2 size={15} /> Clear data
+                </button>
+              ) : (
+                <span className="local">
+                  <ShieldCheck size={15} /> Local only
+                </span>
+              )}
             </>
           )}
+        </div>
+      </header>
+      <div key={current} className="scene">
+        {current === "home" ? (
+          <Landing launch={() => go("import")} />
+        ) : current === "import" ? (
+          <Import
+            inputs={inputs}
+            busy={!!busy}
+            change={change}
+            inspect={inspect}
+            next={() =>
+              !sourceIssue(inputs) &&
+              process({ op: "validate", inputs, options: defaults })
+            }
+            back={() => go("home")}
+          />
+        ) : current === "review" ? (
+          <Review
+            checks={checks}
+            inputs={inputs}
+            options={options}
+            adjust={(o) => {
+              adjust(o);
+              save(null);
+            }}
+            busy={!!busy}
+            back={() => go("import")}
+            next={() => process({ op: "run", inputs, options })}
+          />
+        ) : book ? (
+          <Ledger
+            book={book}
+            view={open}
+            download={download}
+            back={() => go("review")}
+          />
+        ) : null}
+      </div>
+      {panel ? (
+        <Dialog
+          close={close}
+          label={
+            panel === "menu"
+              ? "Menu"
+              : panel === "clear"
+                ? "Clear data"
+                : "Record evidence"
+          }
+        >
+          {panel === "menu" ? (
+            <div className="mobilelinks">{links}</div>
+          ) : panel === "clear" ? (
+            <>
+              <h2>Clear this session?</h2>
+              <p>
+                This removes all selected files, settings and results from this
+                tab. Your original files and downloaded exports stay on your
+                device.
+              </p>
+              <button className="pill wide" onClick={clear}>
+                Clear and start over
+              </button>
+              <button className="wide" onClick={close}>
+                Keep working
+              </button>
+            </>
+          ) : (
+            <Evidence r={panel} download={download} />
+          )}
           {status}
-        </Drawer>
+        </Dialog>
       ) : (
         status
       )}

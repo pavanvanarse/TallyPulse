@@ -1,0 +1,875 @@
+/* Shared editorial rhythm */
+:root {
+  --ease: cubic-bezier(0.22, 0.77, 0.18, 1);
+  --olive: #255b47;
+  --sage: #e4eee6;
+}
+h1:focus {
+  outline: 0;
+}
+.local {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #5c615c;
+  font-size: 13px;
+  font-weight: 450;
+}
+.hero .glow {
+  padding: 0 34px;
+  isolation: isolate;
+}
+.hero .glow:before {
+  inset: 40% 5% -6px;
+}
+.hero .intro {
+  padding-bottom: 95px;
+}
+.hero .trust {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.pill svg,
+.link svg,
+summary svg,
+.record > svg {
+  transition: transform 0.32s var(--ease);
+}
+.pill:hover svg,
+.record:hover > svg {
+  transform: translate(3px, -2px);
+}
+.back:hover svg {
+  transform: translateX(-4px);
+}
+.block,
+.landing footer,
+.workspace {
+  max-width: 1180px;
+}
+.block {
+  padding-block: 108px;
+}
+.sectionTitle,
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8%;
+  align-items: center;
+}
+.block h2 {
+  font-size: clamp(40px, 4.45vw, 68px);
+  line-height: 1.05;
+  margin-top: 25px;
+  letter-spacing: -0.07em;
+}
+.block h3 {
+  font-size: 24px;
+  letter-spacing: -0.051em;
+}
+.block p,
+.pageIntro p,
+.dropCard p,
+.sidecard p,
+.helper,
+.reviewCard p {
+  color: #616360;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+}
+.lines {
+  width: 100%;
+  height: auto;
+}
+.lines g path {
+  fill: none;
+  stroke: #c1c3bd;
+  stroke-width: 1;
+  stroke-dasharray: 1.2 3;
+}
+.lines g .pulseLine {
+  stroke: #161615;
+  stroke-width: 1.7;
+  stroke-dasharray: 12 600;
+  animation: flow 5.2s linear infinite;
+}
+.triptych {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 55px;
+}
+.triptych > div {
+  border-top: 1px solid #c7c7c2;
+  padding: 28px 0;
+}
+.triptych h3 {
+  margin-top: 55px;
+}
+.triptych p {
+  max-width: 340px;
+}
+.features {
+  background: #161715;
+  color: white;
+}
+.features .eyebrow,
+.features h2 span {
+  color: #aaada6;
+}
+.features p {
+  color: #c4c6c0;
+}
+.print {
+  display: flex;
+  gap: 5px;
+  height: 130px;
+  align-items: center;
+  margin-top: 44px;
+  overflow: hidden;
+}
+.print i {
+  width: 5px;
+  background: radial-gradient(circle, #d9ddcf 1.4px, transparent 1.8px)
+    center/5px 6px;
+  animation: beat 4s ease-in-out infinite alternate;
+}
+.checks section {
+  display: flex;
+  gap: 24px;
+  padding: 32px 0;
+  border-bottom: 1px solid #ffffff27;
+}
+.checks section:last-child {
+  border: none;
+}
+.checks svg {
+  margin-top: 3px;
+  color: #bccdc2;
+}
+.privacy,
+.questions,
+footer {
+  border-top: 1px solid var(--line);
+}
+.privacy p {
+  font-size: 21px;
+  line-height: 1.52;
+  letter-spacing: -0.031em;
+  color: #3d413b;
+}
+.privacy svg {
+  color: var(--olive);
+}
+.questions {
+  align-items: start;
+}
+.questions details {
+  padding: 23px 0;
+  border-bottom: 1px solid var(--line);
+}
+.questions details:first-child {
+  padding-top: 4px;
+}
+.questions summary,
+.mapping summary,
+.guide summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+  line-height: 1.4;
+  gap: 12px;
+  letter-spacing: -0.03em;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+details[open] > p,
+.mapping[open] > .row {
+  animation: appear 0.33s var(--ease);
+}
+.landing footer {
+  padding: 54px 0 35px;
+}
+.landing footer b {
+  font-size: clamp(38px, 7vw, 102px);
+  font-weight: 600;
+  letter-spacing: -0.088em;
+}
+.landing footer .row:last-child {
+  color: var(--sub);
+  margin-top: 50px;
+  font-size: 13px;
+}
+.landing footer .row:last-child button {
+  white-space: nowrap;
+}
+/* Source selection and review */
+.steps {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.steps button {
+  font-size: 13px;
+  color: var(--olive);
+  transition: color 0.35s;
+}
+.steps i,
+.tileIcon {
+  display: grid;
+  place-items: center;
+  background: var(--sage);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+  font-style: normal;
+}
+.steps button[aria-current] {
+  color: #111;
+}
+.steps button[aria-current] i {
+  color: white;
+  background: #111;
+  animation: stamp 0.45s var(--ease);
+}
+.steps button:disabled {
+  color: #646464;
+  opacity: 0.7;
+}
+.steps button:disabled i {
+  background: #e7e7e3;
+}
+.steps button + button:before {
+  content: "";
+  height: 1px;
+  width: 40px;
+  background: #c9cac5;
+  margin-right: 10px;
+}
+.workspace,
+.studio {
+  padding: 55px 0 95px;
+}
+.pageIntro {
+  margin-bottom: 32px;
+}
+.pageIntro h1,
+.studio h1 {
+  margin-top: 12px;
+  font-weight: 550;
+  letter-spacing: -0.069em;
+  font-size: clamp(38px, 4vw, 57px);
+  line-height: 1.07;
+}
+.pageIntro p {
+  font-size: 16px;
+}
+.deskGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 29%);
+  gap: 23px;
+  align-items: start;
+}
+.dropGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.dropGrid:not(:has(.mapping[open])) {
+  align-items: stretch;
+}
+.dropCard,
+.sidecard,
+.reviewCard {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 23px;
+  background: white;
+  min-width: 0;
+}
+.dropCard {
+  display: flex;
+  flex-direction: column;
+  min-height: 263px;
+  transition:
+    background 0.25s,
+    box-shadow 0.25s,
+    border-color 0.25s;
+}
+.dropCard:hover,
+.reviewCard:hover {
+  box-shadow: 0 8px 25px #24251f08;
+  border-color: #c3c7bd;
+}
+.dropCard.over {
+  background: var(--sage);
+  border-color: var(--olive);
+}
+.dropCard.filled .tileIcon,
+.reviewCard .tileIcon {
+  background: var(--sage);
+  color: var(--olive);
+}
+.tileIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: #f1f1ee;
+  flex-shrink: 0;
+}
+.dropCard h3 {
+  margin-top: 19px;
+}
+.dropCard p,
+.sidecard p,
+.helper {
+  font-size: 14px;
+  line-height: 1.52;
+}
+.dropCard p {
+  margin: 8px 0 19px;
+}
+.dropCard small {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.dropCard .pick,
+.fileRow {
+  display: flex;
+  height: 48px;
+  align-items: center;
+  gap: 6px;
+  border-radius: 11px;
+  background: #f8f8f6;
+  margin-top: auto;
+  color: var(--sub);
+  font-size: 13px;
+}
+.dropCard .pick {
+  justify-content: center;
+  border: 1px dashed #c9cac3;
+  transition: background 0.2s;
+}
+.dropCard .pick b,
+.dropCard .pick svg {
+  color: #191a18;
+}
+.dropCard .pick:hover {
+  background: #edf2ed;
+}
+.dropCard .pick input {
+  width: 100%;
+  height: 100%;
+}
+.fileRow {
+  padding: 0 12px;
+  gap: 10px;
+  color: #264c38;
+  background: #edf5ee;
+  animation: appear 0.3s var(--ease);
+}
+.fileRow span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fileRow button {
+  padding: 6px;
+}
+.mapping {
+  margin-top: 12px;
+}
+.mapping summary,
+.guide summary {
+  font-size: 14px;
+  gap: 8px;
+  letter-spacing: -0.018em;
+}
+.mapping summary svg:last-child {
+  margin-left: auto;
+}
+.mapping .row,
+.reviewCard p {
+  margin: 9px 0 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.mapping b {
+  max-width: 60%;
+  text-align: right;
+}
+.mapping select {
+  width: 58%;
+  height: 33px;
+  font-size: 13px;
+}
+.sidecard {
+  position: sticky;
+  top: 22px;
+  padding: 26px;
+  box-shadow: 0 6px 24px #15161105;
+}
+.sidecard .local {
+  justify-content: center;
+  margin: 18px auto 3px;
+  font-size: 12px;
+}
+.sidecard .pill {
+  margin-top: 22px;
+}
+.ticks {
+  display: flex;
+  gap: 5px;
+  margin: 22px 0;
+}
+.ticks i {
+  height: 5px;
+  background: #ebebe7;
+  flex: 1;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.ticks i.on:after {
+  content: "";
+  display: block;
+  background: var(--olive);
+  height: 100%;
+  animation: grow 0.4s var(--ease);
+  transform-origin: left;
+}
+.guide {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding: 18px 0 0;
+}
+.guide p {
+  font-size: 13px;
+}
+.back {
+  margin-top: 25px;
+}
+.reviewList {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.reviewList .back {
+  justify-self: start;
+  margin-top: 10px;
+}
+.reviewCard {
+  padding: 25px 28px;
+}
+.reviewCard .badge,
+.issue,
+.fileLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.fileLabel {
+  gap: 15px;
+}
+.fileLabel > div {
+  min-width: 0;
+}
+.fileLabel p {
+  line-height: 1.4;
+  margin-top: 4px;
+}
+.fileLabel .badge {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.issue {
+  font-size: 13px;
+  margin-top: 14px;
+  color: #954c0c;
+  line-height: 1.5;
+}
+.reviewFacts {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 15px;
+  margin: 22px 0 0;
+  padding: 18px 0;
+  border-block: 1px solid #e9e9e6;
+}
+.reviewFacts small,
+.reviewFacts b {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+}
+.reviewFacts b {
+  font-weight: 540;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.reviewCard .mapping {
+  margin-top: 18px;
+}
+.total {
+  font-weight: 550;
+  font-size: 46px;
+  letter-spacing: -0.065em;
+  margin: 12px 0 20px;
+  line-height: 1;
+}
+.total span {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  font-weight: 450;
+  color: var(--sub);
+}
+.kpis {
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+}
+.kpis > div {
+  padding: 21px 19px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.kpis > div:first-child {
+  background: #18271f;
+  border-color: #18271f;
+  color: #c3d3c5;
+}
+.kpis > div:first-child strong {
+  color: white;
+}
+.kpis strong {
+  font-size: clamp(22px, 2vw, 33px);
+}
+.studio .ledger {
+  overflow: hidden;
+}
+.running,
+.error {
+  z-index: 10;
+  overflow-wrap: anywhere;
+}
+.running strong {
+  font-weight: 500;
+  flex: 1;
+}
+.running svg {
+  animation: blink 1s ease infinite alternate;
+}
+.running .link,
+.error .link {
+  color: #d8eadd;
+  text-decoration: underline;
+}
+.running progress {
+  height: 5px;
+}
+/* Navigation, scrolled sections and progressive disclosure */
+@keyframes flow {
+  to {
+    stroke-dashoffset: -612;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes stamp {
+  from {
+    transform: scale(0.7);
+    opacity: 0.45;
+  }
+  65% {
+    transform: scale(1.07);
+  }
+}
+@keyframes blink {
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes beat {
+  to {
+    transform: scaleY(1.75);
+  }
+}
+@keyframes floatArrow {
+  50% {
+    transform: translateY(4px);
+  }
+}
+@keyframes digit {
+  from {
+    opacity: 0;
+    clip-path: inset(100% 0 0);
+    transform: translateY(5px);
+  }
+}
+@keyframes fromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .intro > .eyebrow,
+  .intro > h1,
+  .intro > p,
+  .intro > .cta,
+  .pageIntro,
+  .studio > .row {
+    animation: appear 0.62s var(--ease) both;
+  }
+  .intro > h1 {
+    animation-delay: 0.06s;
+  }
+  .intro > p {
+    animation-delay: 0.12s;
+  }
+  .intro > .cta {
+    animation-delay: 0.18s;
+  }
+  .hero .trust svg {
+    animation: floatArrow 1.9s ease-in-out infinite;
+  }
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+      opacity 0.65s,
+      transform 0.75s var(--ease);
+  }
+  .reveal.shown {
+    opacity: 1;
+    transform: none;
+  }
+  .dropCard,
+  .kpis > div,
+  .notice,
+  .ledger {
+    animation: appear 0.48s var(--ease) both;
+  }
+  .reviewCard,
+  .record {
+    animation: fromLeft 0.42s var(--ease) both;
+  }
+  .kpis strong {
+    animation: digit 0.66s var(--ease) both;
+  }
+  .sidecard {
+    animation: appear 0.55s 0.08s var(--ease) both;
+  }
+  .reviewCard .badge {
+    animation: stamp 0.45s 0.18s var(--ease) both;
+  }
+  .ledger {
+    animation-delay: 0.1s;
+  }
+}
+@media (max-width: 1060px) {
+  .deskGrid {
+    gap: 14px;
+  }
+  .dropGrid {
+    gap: 12px;
+  }
+  .dropCard,
+  .sidecard {
+    padding: 19px;
+  }
+  .kpis {
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  }
+  .steps button + button:before {
+    width: 22px;
+  }
+}
+@media (max-width: 850px) {
+  .deskGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .steps {
+    gap: 12px;
+  }
+  .steps button + button:before {
+    display: none;
+  }
+  .sidecard {
+    position: static;
+  }
+  .block {
+    padding-block: 72px;
+  }
+  .split,
+  .sectionTitle {
+    gap: 5%;
+  }
+  .reviewList .back {
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 720px) {
+  .studioHeader .row {
+    height: auto;
+    padding: 17px 0;
+    flex-wrap: wrap;
+    gap: 17px;
+  }
+  .studioHeader nav {
+    position: static;
+    transform: none;
+    order: 3;
+    flex: 0 0 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .steps button {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .steps button + button:before {
+    display: block;
+    width: clamp(6px, 5vw, 28px);
+    margin-right: 1px;
+  }
+  .triptych,
+  .split,
+  .sectionTitle,
+  .dropGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .dropCard {
+    min-height: 0;
+  }
+  .triptych {
+    margin-top: 24px;
+    gap: 8px;
+  }
+  .triptych h3 {
+    margin-top: 22px;
+  }
+  .triptych p {
+    max-width: none;
+  }
+  .block {
+    padding-block: 58px;
+  }
+  .block h2 {
+    font-size: clamp(35px, 9.7vw, 54px);
+  }
+  .lines {
+    max-height: 172px;
+  }
+  .print {
+    height: 80px;
+    margin-top: 20px;
+  }
+  .checks section {
+    gap: 16px;
+    padding: 23px 0;
+  }
+  .questions summary {
+    font-size: 16px;
+  }
+  .privacy p {
+    font-size: 17px;
+  }
+  .landing footer .row:last-child {
+    margin-top: 30px;
+    gap: 16px;
+    font-size: 12px;
+  }
+  .landing footer .pill {
+    padding: 0 13px;
+    font-size: 12px;
+    height: 37px;
+    gap: 7px;
+  }
+  .workspace,
+  .studio {
+    padding-top: 32px;
+  }
+  .pageIntro {
+    margin-bottom: 22px;
+  }
+  .pageIntro p {
+    font-size: 15px;
+  }
+  .reviewCard {
+    padding: 19px;
+  }
+  .fileLabel {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .fileLabel h3 {
+    font-size: 17px;
+  }
+  .fileLabel .badge {
+    font-size: 11px;
+  }
+  .reviewFacts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .reviewFacts > div:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpis > div {
+    padding: 16px;
+  }
+  .kpis strong {
+    font-size: 22px;
+  }
+  .kpis > div:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 370px) {
+  .steps button + button:before {
+    display: none;
+  }
+  .steps button {
+    font-size: 12px;
+  }
+  .steps i {
+    width: 22px;
+    height: 22px;
+  }
+  .grid {
+    grid-template-columns: 1fr 85px 0.9fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:after,
+  *:before {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

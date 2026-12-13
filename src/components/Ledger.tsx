@@ -5,7 +5,7 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
-  Trash2,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   AlertCircle,
@@ -129,20 +129,18 @@ export function Evidence({ r, download }: { r: Result; download: Export }) {
   );
 }
 export type Book = {
-  name: string;
   count: number;
   rows: Result[];
-  synthetic: boolean;
 };
 export function Ledger({
   book,
   view,
-  clear,
+  back,
   download,
 }: {
   book: Book;
   view: (r: Result) => void;
-  clear: () => void;
+  back: () => void;
   download: Export;
 }) {
   const [filter, choose] = useState("All"),
@@ -154,29 +152,55 @@ export function Ledger({
   );
   const sum = (f: (r: Result) => bigint) =>
     money(rows.reduce((n, r) => n + f(r), 0n));
+  const hasPayments = rows.some((r) => r.flow);
+  const hasTax = rows.some((r) =>
+    r.sources.some((s) => s.kind === "purchases"),
+  );
   const kpis = [
     {
-      name: "Matched credits",
-      value: sum((r) =>
-        r.status === "Matched" ? (r.flow?.received ?? 0n) : 0n,
-      ),
+      name: "Matched records",
+      value: rows.filter((r) => r.status === "Matched").length,
       icon: CheckCircle2,
     },
     {
-      name: "Shortfalls",
-      value: sum((r) => (r.status === "Shortfall" ? r.amount : 0n)),
+      name: "Needs attention",
+      value: rows.filter((r) => !confirmed(r)).length,
       icon: AlertCircle,
     },
-    {
-      name: "Potential ITC · review",
-      value: sum((r) => r.potential ?? 0n),
-      icon: ReceiptText,
-    },
-    {
-      name: "Suspect duplicate groups",
-      value: rows.filter((r) => r.status === "Duplicate?").length,
-      icon: Files,
-    },
+    ...(hasPayments
+      ? [
+          {
+            name: "Matched credits",
+            value: sum((r) =>
+              r.status === "Matched" ? (r.flow?.received ?? 0n) : 0n,
+            ),
+            icon: CheckCircle2,
+          },
+          {
+            name: "Shortfalls",
+            value: sum((r) => (r.status === "Shortfall" ? r.amount : 0n)),
+            icon: AlertCircle,
+          },
+        ]
+      : []),
+    ...(hasTax
+      ? [
+          {
+            name: "Potential ITC · review",
+            value: sum((r) => r.potential ?? 0n),
+            icon: ReceiptText,
+          },
+        ]
+      : []),
+    ...(!hasPayments && rows.some((r) => r.sources[0].kind === "bank")
+      ? [
+          {
+            name: "Suspect duplicate groups",
+            value: rows.filter((r) => r.status === "Duplicate?").length,
+            icon: Files,
+          },
+        ]
+      : []),
   ];
   const needle = search.toLowerCase().trim();
   const filtered = rows.filter(
@@ -201,23 +225,25 @@ export function Ledger({
       <div className="row">
         <div>
           <span className="eyebrow">
-            {book.synthetic ? "Synthetic sample" : "Local files"} &nbsp; /
-            &nbsp; {book.count} source rows
+            03 / Results &nbsp; · &nbsp; {book.count} source rows
           </span>
-          <h1>{book.name}</h1>
+          <h1>Your reconciliation.</h1>
         </div>
-        <button className="link" onClick={clear}>
-          <Trash2 size={15} /> Clear data
+        <button className="link" onClick={back}>
+          <ArrowLeft size={15} /> Review sources
         </button>
       </div>
-      <div className="kpis">
-        {kpis.map((k) => (
-          <div key={k.name}>
+      <div
+        className="kpis"
+        style={{ "--cols": kpis.length } as React.CSSProperties}
+      >
+        {kpis.map((k, i) => (
+          <div key={k.name} style={{ animationDelay: i * 55 + "ms" }}>
             <div className="row">
               {k.name}
               <k.icon size={17} />
             </div>
-            <strong>{k.value}</strong>
+            <strong style={{ animationDelay: i * 55 + "ms" }}>{k.value}</strong>
           </div>
         ))}
       </div>
@@ -290,7 +316,12 @@ export function Ledger({
           <span />
         </div>
         {filtered.slice(page * 12, page * 12 + 12).map((r, i) => (
-          <button className="grid record" key={i} onClick={() => view(r)}>
+          <button
+            className="grid record"
+            key={page + "-" + filter + "-" + i}
+            style={{ animationDelay: i * 22 + "ms" }}
+            onClick={() => view(r)}
+          >
             <b>{r.title}</b>
             <span className="mono">{r.ref || "—"}</span>
             <span>{r.date || "—"}</span>

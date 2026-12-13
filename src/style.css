@@ -84,13 +84,11 @@ nav,
 .pager,
 .pick,
 .step,
-.choices h3,
 .notice strong {
   display: flex;
   align-items: center;
 }
-.row,
-.choices h3 {
+.row {
   justify-content: space-between;
   gap: 12px;
 }
@@ -236,11 +234,7 @@ nav {
 .glow:hover:after {
   background: #292929;
 }
-.samplepick {
-  font-size: 13px;
-  gap: 5px;
-  color: #666661;
-}
+
 .hands {
   width: 100%;
   height: clamp(300px, 29vw, 560px);
@@ -273,21 +267,17 @@ h2,
   margin: 12px 0 0;
   overflow-wrap: anywhere;
 }
-.sampleSection {
-  padding: 78px 0 120px;
-}
+
 .link {
   font-size: 14px;
   gap: 7px;
 }
-.choices,
 .kpis {
   display: grid;
   gap: 15px;
   grid-template-columns: repeat(3, 1fr);
   margin-top: 32px;
 }
-.choices button,
 .kpis > div,
 .ledger,
 .source {
@@ -295,24 +285,13 @@ h2,
   border-radius: 18px;
   border: 1px solid var(--line);
 }
-.choices button {
-  display: block;
-  text-align: left;
-  padding: 29px;
-  transition: box-shadow 0.2s;
-}
-.choices button:hover {
-  box-shadow: 0 5px 20px #1111;
-}
-.choices h3 {
-  margin: 24px 0 10px;
-}
+
 h3 {
   font-size: 20px;
   letter-spacing: -0.045em;
   font-weight: 590;
 }
-.choices span:last-child,
+
 .footnote {
   font-size: 14px;
   line-height: 1.6;
@@ -516,12 +495,7 @@ dialog p {
   line-height: 1.65;
   color: var(--sub);
 }
-dialog .choices {
-  grid-template-columns: 1fr;
-}
-dialog .choices button {
-  padding: 22px;
-}
+
 .callout {
   margin: 24px 0;
   font-size: 14px;
@@ -694,9 +668,6 @@ progress {
   .grid > :nth-child(3) {
     display: none;
   }
-  .choices button {
-    padding: 20px;
-  }
 }
 @media (max-width: 850px) {
   nav {
@@ -708,9 +679,7 @@ progress {
   .actions {
     gap: 16px;
   }
-  .choices {
-    grid-template-columns: 1fr;
-  }
+
   .tools h2 {
     width: 100%;
   }
@@ -772,10 +741,7 @@ progress {
     font-size: 15px;
     height: 53px;
   }
-  .sampleSection {
-    padding: 50px 0;
-  }
-  .sampleSection .row,
+
   .studio > .row {
     flex-direction: column;
     align-items: flex-start;

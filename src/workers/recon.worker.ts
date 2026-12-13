@@ -1,7 +1,14 @@
-import { type Job, type Reply, kinds, labels, type Txn } from "../types/recon";
+import {
+  type Job,
+  type Reply,
+  type Check,
+  kinds,
+  labels,
+  type Txn,
+} from "../types/recon";
 import { inspect, detect, normalize } from "../engine/normalizer";
+import { sourceIssue, optionIssue, summarize } from "../engine/validation";
 import { reconcile } from "../engine/matcher";
-import { sample } from "../data/samples";
 import { csv } from "../engine/exporter";
 const send = (r: Reply) => self.postMessage(r);
 self.onmessage = async ({ data }: MessageEvent<Job>) => {
@@ -11,29 +18,30 @@ self.onmessage = async ({ data }: MessageEvent<Job>) => {
       return send({ op: "headers", headers, map: detect(data.kind, headers) });
     }
     if (data.op === "export") return send({ op: "csv", text: csv(data.rows) });
-    const inputs =
-      data.sample === undefined ? data.inputs : sample(data.sample);
-    const rows: Txn[] = [];
+    const { inputs, options } = data;
+    const problem = sourceIssue(inputs) || optionIssue(options);
+    if (problem) throw Error(problem);
+    const rows: Txn[] = [],
+      checks: Check[] = [];
     const progress = (stage: string, value: number) =>
       send({ op: "progress", stage, value });
-    for (const [i, k] of kinds.entries()) {
-      const item = inputs[k];
-      if (!item) continue;
-      progress("Parsing " + labels[k], 5 + 8 * i);
-      const { file, map } = item;
-      const sourceRows = normalize(
-        k,
-        typeof file === "string" ? file : await file.text(),
-        typeof file === "string" ? labels[k] + ".csv" : file.name,
-        map,
+    const selected = kinds.filter((k) => inputs[k]);
+    for (const [i, k] of selected.entries()) {
+      const { file, map } = inputs[k]!;
+      progress(
+        "Reading " + labels[k],
+        Math.floor(((data.op === "validate" ? 95 : 40) * i) / selected.length),
       );
-      for (const row of sourceRows) rows.push(row);
+      const records = normalize(k, await file.text(), file.name, map);
+      if (data.op === "validate") checks.push(summarize(k, records));
+      else for (const r of records) rows.push(r);
     }
+    if (data.op === "validate") return send({ op: "checked", checks });
     progress("Indexing references", 40);
-    const results = reconcile(rows, data.options, (v) =>
-      progress(v === 51 ? "Matching settlements" : "Checking GST", v),
+    const results = reconcile(rows, options, (v) =>
+      progress(v === 51 ? "Matching settlements" : "Checking invoices", v),
     );
-    progress("Complete", 100);
+    progress("Preparing ledger", 98);
     send({ op: "result", rows: results, count: rows.length });
   } catch (error) {
     send({ op: "error", message: (error as Error).message });

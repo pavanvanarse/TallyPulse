@@ -130,13 +130,8 @@ function paint(right: boolean, open: boolean) {
   return ctx.getImageData(0, 0, 640, 380).data;
 }
 const fract = (v: number) => v - Math.floor(v);
-type Props = { progress: number; alerts: number };
-export function Hands({ progress, alerts }: Props) {
+export function Hands() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const state = useRef({ progress, alerts });
-  useEffect(() => {
-    state.current = { progress, alerts };
-  }, [progress, alerts]);
   useEffect(() => {
     const canvas = ref.current!,
       context = canvas.getContext("2d");
@@ -148,11 +143,13 @@ export function Hands({ progress, alerts }: Props) {
       w = 0,
       h = 0,
       last = 0,
-      reach = 0;
+      reach = 0,
+      target = 0,
+      visible = true;
     function draw(ms: number) {
       const t = reduce.matches ? 0 : ms / 1000;
       const ratio = Math.min(2, devicePixelRatio || 1);
-      if (!reduce.matches) frame = requestAnimationFrame(draw);
+      if (visible && !reduce.matches) frame = requestAnimationFrame(draw);
       if (ms && ms - last < 30) return;
       last = ms;
       if (canvas.clientWidth !== w || canvas.clientHeight !== h) {
@@ -167,8 +164,7 @@ export function Hands({ progress, alerts }: Props) {
         scale = span / 640;
       const step = Math.max(2.05, span / 141),
         pitch = step * 1.51;
-      const live = state.current;
-      reach += (live.progress / 100 - reach) * 0.06;
+      reach += ((reduce.matches ? 0 : target) - reach) * 0.075;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, w, h);
       for (const side of [0, 1]) {
@@ -185,7 +181,7 @@ export function Hands({ progress, alerts }: Props) {
         ctx.scale(side ? -1 : 1, 1);
         ctx.rotate((side ? -0.06 : 0.075) + ripple * 0.018);
         ctx.translate(
-          -scale * (15 - 10 * Math.sin(t * 0.7) - reach * 14),
+          -scale * (15 - 10 * Math.sin(t * 0.7) - reach * 25),
           -scale * 178,
         );
         ctx.fillStyle = "#0d0d0d";
@@ -217,26 +213,37 @@ export function Hands({ progress, alerts }: Props) {
         ctx.fill();
         ctx.restore();
       }
-      if (live.progress && reach > 0.1) {
-        ctx.fillStyle = live.alerts ? "#b86218" : "#27664b";
-        const n = Math.floor(17 * reach);
-        for (let i = 0; i < n; i++) {
-          ctx.beginPath();
-          ctx.arc(w / 2 + (i - 8) * 5, h * 0.82, 1.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
     }
+    const follow = (event: PointerEvent) => {
+      target = Math.max(
+        0,
+        1 - 2 * Math.abs(event.clientX / window.innerWidth - 0.5),
+      );
+    };
+    const reset = () => {
+      target = 0;
+    };
+    window.addEventListener("pointermove", follow);
+    window.addEventListener("pointerleave", reset);
     const restart = () => {
       cancelAnimationFrame(frame);
       draw(0);
     };
+    const screen = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) restart();
+      else cancelAnimationFrame(frame);
+    });
+    screen.observe(canvas);
     const observer = new ResizeObserver(restart);
     observer.observe(canvas);
     reduce.addEventListener("change", restart);
     restart();
     return () => {
       observer.disconnect();
+      screen.disconnect();
+      window.removeEventListener("pointermove", follow);
+      window.removeEventListener("pointerleave", reset);
       cancelAnimationFrame(frame);
       reduce.removeEventListener("change", restart);
     };

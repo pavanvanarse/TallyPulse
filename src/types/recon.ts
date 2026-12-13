@@ -7,7 +7,7 @@ export const labels: Record<Kind, string> = {
   gstr: "GSTR-2B",
 };
 export type Mapping = Record<string, string>;
-export type Input = { file: File | string; map?: Mapping };
+export type Input = { file: File; map: Mapping; headers: string[] };
 export type Inputs = Partial<Record<Kind, Input>>;
 export type Options = {
   estimate: boolean;
@@ -74,11 +74,19 @@ export type Result = {
   flow?: Flow;
   potential?: bigint;
 };
+export type Check = {
+  kind: Kind;
+  count: number;
+  start: string;
+  end: string;
+  missingRefs: number;
+};
 export type Job =
   | { op: "inspect"; kind: Kind; file: File }
-  | { op: "run"; inputs: Inputs; options: Options; sample?: number }
+  | { op: "validate" | "run"; inputs: Inputs; options: Options }
   | { op: "export"; rows: Result[] };
 export type Reply =
+  | { op: "checked"; checks: Check[] }
   | { op: "headers"; headers: string[]; map: Mapping }
   | { op: "progress"; stage: string; value: number }
   | { op: "result"; rows: Result[]; count: number }
